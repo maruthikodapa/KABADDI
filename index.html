@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>REET HANUMAN KABADDI TOURNAMENT KOSAI 2026</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#1b5e20;
+  color:white;
+  text-align:center;
+}
+
+.menu {
+  display:flex;
+  justify-content:space-around;
+  background:#145a1a;
+  padding:10px;
+}
+
+.menu button {
+  background:none;
+  border:none;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+
+.header {
+  padding:10px;
+}
+
+.card {
+  background:white;
+  color:black;
+  margin:15px;
+  padding:15px;
+  border-radius:10px;
+}
+
+.scoreboard {
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+}
+
+.score {
+  font-size:30px;
+  color:#1b5e20;
+}
+
+input, textarea {
+  width:90%;
+  margin:6px;
+  padding:8px;
+}
+
+button {
+  background:#1b5e20;
+  color:white;
+  border:none;
+  padding:8px;
+  border-radius:5px;
+  cursor:pointer;
+}
+
+.modal {
+  position:fixed;
+  width:100%;
+  height:100%;
+  top:0;
+  left:0;
+  background:rgba(0,0,0,0.7);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.modal-box {
+  background:white;
+  color:black;
+  padding:20px;
+  border-radius:10px;
+}
+
+#adminPanel { display:none; }
+#previousPage { display:none; }
+#upcomingPage { display:none; }
+</style>
+
+</head>
+
+<body>
+
+<div class="menu">
+  <button onclick="showPage('live')">Live Match</button>
+  <button onclick="showPage('upcoming')">Upcoming Matches</button>
+  <button onclick="showPage('previous')">Previous Matches</button>
+</div>
+
+<div class="header">
+  <h2>REET HANUMAN KABADDI TOURNAMENT 2026</h2>
+  <div id="time"></div>
+</div>
+
+<!-- LIVE PAGE -->
+<div id="livePage">
+<div class="card">
+<h3>🔴 Live Match</h3>
+<div id="liveMatch">No match</div>
+<h4 id="winner"></h4>
+</div>
+
+<div class="card">
+<h3>👤 Players</h3>
+<pre id="players"></pre>
+</div>
+</div>
+
+<!-- UPCOMING PAGE -->
+<div id="upcomingPage">
+<div class="card">
+<h3>⏳ Upcoming Matches</h3>
+<div id="upcomingList">No upcoming matches</div>
+</div>
+</div>
+
+<!-- PREVIOUS -->
+<div id="previousPage">
+<div class="card">
+<h3>🏆 Previous Matches</h3>
+<div id="history"></div>
+</div>
+</div>
+
+<button onclick="openLogin()">🔐 Admin</button>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal">
+  <div class="modal-box">
+    <h3>Admin Login</h3>
+    <input type="password" id="pass">
+    <button onclick="login()">Login</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="card">
+
+<h3>Admin Panel</h3>
+<button onclick="logout()">Logout</button>
+
+<h4>Update Live Match</h4>
+<input id="teamA" placeholder="Team A">
+<input id="teamB" placeholder="Team B">
+<input id="scoreA" placeholder="Score A">
+<input id="scoreB" placeholder="Score B">
+<textarea id="playersInput" placeholder="Players list"></textarea>
+<button onclick="updateLive()">Update Live</button>
+
+<h4>Add Previous Match</h4>
+<input id="prevMatch" placeholder="Team A vs Team B">
+<input id="prevScore" placeholder="Score (30-28)">
+<input id="prevWinner" placeholder="Winner">
+<button onclick="addHistory()">Add</button>
+
+<h4>Add Upcoming Match</h4>
+<input id="upMatch" placeholder="Team A vs Team B">
+<input id="upDate" placeholder="Date (e.g., April 5, 2026)">
+<button onclick="addUpcoming()">Add</button>
+
+</div>
+
+<script>
+const PASSWORD="admin123";
+
+// TIME
+function updateTime(){
+  let now=new Date();
+  time.innerHTML=now.toDateString()+" | "+now.toLocaleTimeString();
+}
+setInterval(updateTime,1000);
+
+// PAGE
+function showPage(page){
+  livePage.style.display = (page==="live")?"block":"none";
+  previousPage.style.display = (page==="previous")?"block":"none";
+  upcomingPage.style.display = (page==="upcoming")?"block":"none";
+}
+
+// LOGIN
+function openLogin(){ loginModal.style.display="flex"; }
+
+function login(){
+  if(pass.value===PASSWORD){
+    sessionStorage.setItem("admin","true");
+    loginModal.style.display="none";
+    checkAuth();
+  } else alert("Wrong Password");
+}
+
+function logout(){
+  sessionStorage.removeItem("admin");
+  adminPanel.style.display="none";
+}
+
+function checkAuth(){
+  if(sessionStorage.getItem("admin")==="true"){
+    adminPanel.style.display="block";
+  } else {
+    adminPanel.style.display="none";
+  }
+}
+
+// PROTECTED FUNCTIONS
+function updateLive(){
+  if(sessionStorage.getItem("admin")!=="true"){
+    alert("Unauthorized!");
+    return;
+  }
+
+  let data={
+    teamA:teamA.value,
+    teamB:teamB.value,
+    scoreA:+scoreA.value,
+    scoreB:+scoreB.value,
+    players:playersInput.value
+  };
+
+  localStorage.setItem("live",JSON.stringify(data));
+  load();
+}
+
+function addHistory(){
+  if(sessionStorage.getItem("admin")!=="true"){
+    alert("Unauthorized!");
+    return;
+  }
+
+  let list=JSON.parse(localStorage.getItem("history"))||[];
+  let now=new Date();
+  let date=now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+
+  list.push({
+    match:prevMatch.value,
+    score:prevScore.value,
+    winner:prevWinner.value,
+    date:date
+  });
+
+  localStorage.setItem("history",JSON.stringify(list));
+  load();
+}
+
+function addUpcoming(){
+  if(sessionStorage.getItem("admin")!=="true"){
+    alert("Unauthorized!");
+    return;
+  }
+
+  let list=JSON.parse(localStorage.getItem("upcoming"))||[];
+  list.push({
+    match:upMatch.value,
+    date:upDate.value
+  });
+
+  localStorage.setItem("upcoming",JSON.stringify(list));
+  load();
+}
+
+// LOAD
+function load(){
+
+  // Live Match
+  let live=JSON.parse(localStorage.getItem("live"));
+
+  if(live){
+    liveMatch.innerHTML=`
+      <div class="scoreboard">
+        <div>${live.teamA}</div>
+        <div class="score">${live.scoreA}</div>
+        <div>VS</div>
+        <div class="score">${live.scoreB}</div>
+        <div>${live.teamB}</div>
+      </div>
+    `;
+
+    players.innerText=live.players;
+
+    if(live.scoreA>live.scoreB){
+      winner.innerText="Winner: "+live.teamA;
+    } else if(live.scoreB>live.scoreA){
+      winner.innerText="Winner: "+live.teamB;
+    } else winner.innerText="Draw";
+  }
+
+  // Previous Matches
+  let hist=JSON.parse(localStorage.getItem("history"))||[];
+  history.innerHTML=hist.map(h=>`
+    <div style="margin:10px">
+      <b>${h.match}</b><br>
+      Score: ${h.score}<br>
+      🏆 ${h.winner}<br>
+      <small>${h.date}</small>
+    </div>
+  `).join("");
+
+  // Upcoming Matches
+  let upcoming=JSON.parse(localStorage.getItem("upcoming"))||[];
+  upcomingList.innerHTML = upcoming.length ? upcoming.map(u=>`
+    <div style="margin:10px">
+      <b>${u.match}</b><br>
+      📅 ${u.date}
+    </div>
+  `).join("") : "No upcoming matches";
+}
+
+setInterval(load,2000);
+load();
+updateTime();
+checkAuth();
+</script>
+
+</body>
+</html>
